@@ -1,1 +1,3 @@
-<Solution />
+<Solution>
+  <Project Path="PersonalFinance.API/PersonalFinance.API/PersonalFinance.API.csproj" />
+</Solution>
