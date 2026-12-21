@@ -4,37 +4,30 @@ services:
     container_name: personal_finance_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: personal_finance
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: personal_finance
+      POSTGRES_DB: ${POSTGRES_APP_DB}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_KEYCLOAK_DB: ${POSTGRES_KEYCLOAK_DB}
+      POSTGRES_KEYCLOAK_USER: ${POSTGRES_KEYCLOAK_USER}
+      POSTGRES_KEYCLOAK_PASSWORD: ${POSTGRES_KEYCLOAK_PASSWORD}
       TZ: America/Sao_Paulo
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - personal_finance_postgres_data:/var/lib/postgresql/data
-      - ./database:/docker-entrypoint-initdb.d:ro
+      - ./database:/application-schema:ro
+      - ./docker/postgres/999_provision_database_users.sh:/docker-entrypoint-initdb.d/999_provision_database_users.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d personal_finance"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-    networks:
-      - personal_finance_net
-
-  postgres_keycloak:
-    image: postgres:17.12
-    container_name: personal_finance_keycloak_postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: keycloak
-      POSTGRES_USER: keycloak
-      POSTGRES_PASSWORD: keycloak_password
-      TZ: America/Sao_Paulo
-    volumes:
-      - keycloak_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} &&
+          psql -U $${POSTGRES_USER} -d postgres -tAc
+          "SELECT 1 WHERE EXISTS (SELECT FROM pg_database WHERE datname = '$${POSTGRES_KEYCLOAK_DB}')
+          AND EXISTS (SELECT FROM pg_roles WHERE rolname = '$${POSTGRES_APP_USER}')
+          AND EXISTS (SELECT FROM pg_roles WHERE rolname = '$${POSTGRES_KEYCLOAK_USER}')" | grep -qx 1
       interval: 5s
       timeout: 5s
       retries: 10
@@ -49,25 +42,24 @@ services:
     command: start-dev
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres_keycloak:5432/keycloak
-      KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: keycloak_password
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_KEYCLOAK_USER}
+      KC_DB_PASSWORD: ${POSTGRES_KEYCLOAK_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
       TZ: America/Sao_Paulo
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
-      postgres_keycloak:
+      postgres:
         condition: service_healthy
     networks:
       - personal_finance_net
 
 volumes:
   personal_finance_postgres_data:
-  keycloak_postgres_data:
 
 networks:
   personal_finance_net:
