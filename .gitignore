@@ -3,7 +3,15 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
+<<<<<<< HEAD
 # Local environment files and secrets
+=======
+# Agents files
+*.agents
+AGENTS.md
+
+# dotenv files
+>>>>>>> 3f5648d74adfe912677e58ba010a78e469e58b48
 .env
 .env.*
 !.env.example
