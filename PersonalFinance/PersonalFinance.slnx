@@ -1,8 +1,4 @@
 <Solution>
-<<<<<<< Updated upstream
-  <Project Path="PersonalFinance/PersonalFinance.csproj" Id="d0159e06-9f95-4955-a1b5-13f3e016f3e0" />
-=======
   <Project Path="PersonalFinance.API/PersonalFinance.API.csproj" />
->>>>>>> Stashed changes
 </Solution>
 
