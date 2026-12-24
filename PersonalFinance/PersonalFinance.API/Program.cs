@@ -29,6 +29,19 @@ builder.Services
         options.Audience = builder.Configuration["Keycloak:Audience"];
         options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
         options.MapInboundClaims = false;
+        if (builder.Environment.IsDevelopment())
+{
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            Console.WriteLine(context.Exception.GetType().Name);
+            Console.WriteLine(context.Exception.Message);
+
+            return Task.CompletedTask;
+        }
+    };
+}
     });
 
 builder.Services.AddAuthorization();
